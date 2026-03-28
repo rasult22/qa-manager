@@ -1,0 +1,84 @@
+import { TaskData, Task, TaskStatus, TaskPriority } from './types.js';
+import {
+  readEntity,
+  writeEntity,
+  listEntities,
+  getNextId,
+  getTasksDir,
+  getTaskPath,
+} from './store.js';
+
+export interface CreateTaskInput {
+  title: string;
+  description?: string;
+  priority?: TaskPriority;
+}
+
+export interface UpdateTaskInput {
+  title?: string;
+  status?: TaskStatus;
+  priority?: TaskPriority;
+  content?: string;
+  testCases?: string[];
+}
+
+export function createTask(qaDir: string, input: CreateTaskInput): Task {
+  const id = getNextId(qaDir, 'TASK');
+  const now = new Date().toISOString();
+  const data: TaskData = {
+    id,
+    title: input.title,
+    status: 'todo',
+    priority: input.priority || 'medium',
+    testCases: [],
+    createdAt: now,
+    updatedAt: now,
+  };
+  const content = `## Description\n${input.description || ''}\n\n## Acceptance Criteria\n\n\n## Feedback`;
+  writeEntity(getTaskPath(qaDir, id), data, content);
+  return { data, content };
+}
+
+export function getTask(qaDir: string, id: string): Task {
+  return readEntity<TaskData>(getTaskPath(qaDir, id));
+}
+
+export function listTasks(qaDir: string, statusFilter?: TaskStatus): Task[] {
+  const tasks = listEntities<TaskData>(getTasksDir(qaDir));
+  if (statusFilter) {
+    return tasks.filter((t) => t.data.status === statusFilter);
+  }
+  return tasks;
+}
+
+export function updateTask(qaDir: string, id: string, input: UpdateTaskInput): Task {
+  const current = getTask(qaDir, id);
+  const data: TaskData = {
+    ...current.data,
+    ...(input.title !== undefined && { title: input.title }),
+    ...(input.status !== undefined && { status: input.status }),
+    ...(input.priority !== undefined && { priority: input.priority }),
+    ...(input.testCases !== undefined && { testCases: input.testCases }),
+    updatedAt: new Date().toISOString(),
+  };
+  const content = input.content !== undefined ? input.content : current.content;
+  writeEntity(getTaskPath(qaDir, id), data, content);
+  return { data, content };
+}
+
+export function deleteTask(qaDir: string, id: string): void {
+  const fs = require('fs');
+  const filePath = getTaskPath(qaDir, id);
+  if (fs.existsSync(filePath)) {
+    fs.unlinkSync(filePath);
+  }
+}
+
+export function linkTestCase(qaDir: string, taskId: string, testCaseId: string): void {
+  const task = getTask(qaDir, taskId);
+  if (!task.data.testCases.includes(testCaseId)) {
+    updateTask(qaDir, taskId, {
+      testCases: [...task.data.testCases, testCaseId],
+    });
+  }
+}

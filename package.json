@@ -1,0 +1,42 @@
+{
+  "name": "qa-manager",
+  "version": "0.1.0",
+  "description": "QA management tool for AI-assisted development workflows",
+  "bin": {
+    "qa-manager": "./bin/qa-manager.js"
+  },
+  "main": "dist/cli/index.js",
+  "scripts": {
+    "build": "node esbuild.config.js",
+    "build:watch": "node esbuild.config.js --watch",
+    "dev": "tsx src/cli/index.ts"
+  },
+  "keywords": [
+    "qa",
+    "testing",
+    "ai",
+    "vibe-coding",
+    "test-cases",
+    "project-management"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "chalk": "^5.4.1",
+    "commander": "^13.1.0",
+    "express": "^5.1.0",
+    "gray-matter": "^4.0.3",
+    "marked": "^15.0.7",
+    "open": "^10.1.2",
+    "preact": "^10.29.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.2",
+    "@types/node": "^22.15.3",
+    "esbuild": "^0.25.3",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3"
+  }
+}

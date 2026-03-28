@@ -1,0 +1,230 @@
+/* Layout */
+.app-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar {
+  width: 240px;
+  background: var(--pico-card-background-color);
+  border-right: 1px solid var(--pico-muted-border-color);
+  padding: 1rem;
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  overflow-y: auto;
+}
+
+.sidebar h2 {
+  font-size: 1.1rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--pico-muted-border-color);
+}
+
+.sidebar nav a {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  margin: 0.15rem 0;
+  border-radius: 6px;
+  text-decoration: none;
+  color: var(--pico-color);
+  font-size: 0.9rem;
+}
+
+.sidebar nav a:hover {
+  background: var(--pico-primary-hover-background);
+  color: var(--pico-primary-inverse);
+}
+
+.sidebar nav a.active {
+  background: var(--pico-primary-background);
+  color: var(--pico-primary-inverse);
+}
+
+.main-content {
+  margin-left: 240px;
+  flex: 1;
+  padding: 2rem;
+  max-width: 960px;
+}
+
+/* Status badges */
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.badge-todo { background: #e2e8f0; color: #475569; }
+.badge-in-progress { background: #fef3c7; color: #92400e; }
+.badge-done { background: #d1fae5; color: #065f46; }
+.badge-blocked { background: #fee2e2; color: #991b1b; }
+.badge-pending { background: #e2e8f0; color: #475569; }
+.badge-pass { background: #d1fae5; color: #065f46; }
+.badge-fail { background: #fee2e2; color: #991b1b; }
+.badge-skip { background: #f1f5f9; color: #94a3b8; }
+
+/* Priority */
+.priority-low { color: #94a3b8; }
+.priority-medium { color: #475569; }
+.priority-high { color: #d97706; }
+.priority-critical { color: #dc2626; font-weight: 700; }
+
+/* Stats cards */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.stat-card {
+  background: var(--pico-card-background-color);
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: 8px;
+  padding: 1.25rem;
+}
+
+.stat-card .stat-value {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.stat-card .stat-label {
+  font-size: 0.85rem;
+  color: var(--pico-muted-color);
+  margin-top: 0.25rem;
+}
+
+/* Tables */
+.data-table {
+  width: 100%;
+}
+
+.data-table td,
+.data-table th {
+  padding: 0.6rem 0.75rem;
+  vertical-align: middle;
+}
+
+.data-table .id-col {
+  font-family: monospace;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.data-table .title-col {
+  width: 100%;
+}
+
+.data-table .title-col a {
+  text-decoration: none;
+}
+
+.data-table .actions-col {
+  white-space: nowrap;
+}
+
+/* Feedback thread */
+.feedback-list {
+  margin-top: 1rem;
+}
+
+.feedback-entry {
+  border-left: 3px solid var(--pico-muted-border-color);
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+  background: var(--pico-card-background-color);
+  border-radius: 0 6px 6px 0;
+}
+
+.feedback-entry.human {
+  border-left-color: var(--pico-primary-background);
+}
+
+.feedback-entry.ai {
+  border-left-color: #a78bfa;
+}
+
+.feedback-meta {
+  font-size: 0.8rem;
+  color: var(--pico-muted-color);
+  margin-bottom: 0.35rem;
+}
+
+/* Detail page */
+.detail-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.detail-header h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.meta-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.35rem 1rem;
+  font-size: 0.9rem;
+  margin-bottom: 1.5rem;
+}
+
+.meta-grid dt {
+  color: var(--pico-muted-color);
+  font-weight: 500;
+}
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--pico-muted-color);
+}
+
+.empty-state p {
+  margin-bottom: 1rem;
+}
+
+/* Inline form */
+.inline-form {
+  background: var(--pico-card-background-color);
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: 8px;
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+}
+
+/* Quick actions */
+.quick-actions {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.quick-actions button {
+  padding: 0.2rem 0.5rem;
+  font-size: 0.75rem;
+  margin: 0;
+}
+
+/* Back link */
+.back-link {
+  font-size: 0.85rem;
+  margin-bottom: 1rem;
+  display: block;
+}
+
+/* Markdown content */
+.md-content h2 { font-size: 1.2rem; margin-top: 1.5rem; }
+.md-content h3 { font-size: 1.05rem; margin-top: 1.25rem; }
+.md-content ul, .md-content ol { padding-left: 1.5rem; }
