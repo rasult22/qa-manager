@@ -19,6 +19,7 @@ export interface Project {
 export interface TaskData {
   id: string;
   title: string;
+  module: string;
   status: TaskStatus;
   priority: TaskPriority;
   testCases: string[];
@@ -35,6 +36,8 @@ export interface TestCaseData {
   id: string;
   title: string;
   taskId: string;
+  module: string;
+  path: string;
   status: TestCaseStatus;
   testedAt: string | null;
   testedBy: FeedbackAuthor | null;

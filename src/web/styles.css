@@ -107,8 +107,8 @@ a:hover {
 }
 
 .sidebar-brand .logo {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   background: var(--text-primary);
   border-radius: 5px;
   display: flex;
@@ -122,6 +122,14 @@ a:hover {
   height: 10px;
   background: var(--bg-primary);
   border-radius: 2px;
+}
+
+.sidebar-brand .logo-img {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  object-fit: cover;
+  flex-shrink: 0;
 }
 
 .sidebar-brand span {
@@ -607,6 +615,27 @@ a:hover {
   gap: 8px;
 }
 
+/* === Logo upload === */
+.logo-upload {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo-upload-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.logo-upload-preview img {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  border: 1px solid var(--border-default);
+}
+
 /* === Detail Pages === */
 .back-link {
   display: inline-flex;
@@ -852,6 +881,52 @@ a:hover {
 .md-content strong {
   color: var(--text-primary);
   font-weight: 600;
+}
+
+/* === Module & Path tags === */
+.module-tag {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background: var(--accent-purple-dim);
+  color: var(--accent-purple);
+  letter-spacing: 0.01em;
+}
+
+.path-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 0.7rem;
+  font-family: var(--font-mono);
+  background: var(--bg-tertiary);
+  color: var(--text-tertiary);
+}
+
+/* === Filter select === */
+.filter-select {
+  width: auto;
+  min-width: 140px;
+}
+
+/* === Form row === */
+.form-row {
+  display: flex;
+  gap: 12px;
+}
+
+.form-group-grow {
+  flex: 1;
+}
+
+/* === Page header actions === */
+.page-header-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
 }
 
 /* === Empty state === */

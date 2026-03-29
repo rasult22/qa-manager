@@ -9,7 +9,8 @@ export function createTasksRouter(qaDir: string): Router {
   router.get('/tasks', (req, res) => {
     try {
       const status = req.query.status as TaskStatus | undefined;
-      const tasks = listTasks(qaDir, status);
+      const module = req.query.module as string | undefined;
+      const tasks = listTasks(qaDir, { status, module });
       res.json(tasks.map((t) => ({ ...t.data, content: t.content })));
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -18,7 +19,7 @@ export function createTasksRouter(qaDir: string): Router {
 
   router.post('/tasks', (req, res) => {
     try {
-      const { title, description, priority } = req.body;
+      const { title, description, priority, module } = req.body;
       if (!title) {
         res.status(400).json({ error: 'title is required' });
         return;
@@ -27,6 +28,7 @@ export function createTasksRouter(qaDir: string): Router {
         title,
         description,
         priority: priority as TaskPriority,
+        module,
       });
       res.status(201).json({ ...task.data, content: task.content });
     } catch (err: any) {
@@ -50,11 +52,12 @@ export function createTasksRouter(qaDir: string): Router {
 
   router.put('/tasks/:id', (req, res) => {
     try {
-      const { title, status, priority, content } = req.body;
+      const { title, status, priority, module, content } = req.body;
       const updated = updateTask(qaDir, req.params.id.toUpperCase(), {
         title,
         status,
         priority,
+        module,
         content,
       });
       res.json({ ...updated.data, content: updated.content });

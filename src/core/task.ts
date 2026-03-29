@@ -12,12 +12,14 @@ export interface CreateTaskInput {
   title: string;
   description?: string;
   priority?: TaskPriority;
+  module?: string;
 }
 
 export interface UpdateTaskInput {
   title?: string;
   status?: TaskStatus;
   priority?: TaskPriority;
+  module?: string;
   content?: string;
   testCases?: string[];
 }
@@ -28,6 +30,7 @@ export function createTask(qaDir: string, input: CreateTaskInput): Task {
   const data: TaskData = {
     id,
     title: input.title,
+    module: input.module || '',
     status: 'todo',
     priority: input.priority || 'medium',
     testCases: [],
@@ -43,10 +46,13 @@ export function getTask(qaDir: string, id: string): Task {
   return readEntity<TaskData>(getTaskPath(qaDir, id));
 }
 
-export function listTasks(qaDir: string, statusFilter?: TaskStatus): Task[] {
-  const tasks = listEntities<TaskData>(getTasksDir(qaDir));
-  if (statusFilter) {
-    return tasks.filter((t) => t.data.status === statusFilter);
+export function listTasks(qaDir: string, filters?: { status?: TaskStatus; module?: string }): Task[] {
+  let tasks = listEntities<TaskData>(getTasksDir(qaDir));
+  if (filters?.status) {
+    tasks = tasks.filter((t) => t.data.status === filters.status);
+  }
+  if (filters?.module) {
+    tasks = tasks.filter((t) => t.data.module === filters.module);
   }
   return tasks;
 }
@@ -58,6 +64,7 @@ export function updateTask(qaDir: string, id: string, input: UpdateTaskInput): T
     ...(input.title !== undefined && { title: input.title }),
     ...(input.status !== undefined && { status: input.status }),
     ...(input.priority !== undefined && { priority: input.priority }),
+    ...(input.module !== undefined && { module: input.module }),
     ...(input.testCases !== undefined && { testCases: input.testCases }),
     updatedAt: new Date().toISOString(),
   };

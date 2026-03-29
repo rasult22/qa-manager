@@ -13,9 +13,10 @@ export function createTestsRouter(qaDir: string): Router {
 
   router.get('/tests', (req, res) => {
     try {
-      const filters: { taskId?: string; status?: TestCaseStatus } = {};
+      const filters: { taskId?: string; status?: TestCaseStatus; module?: string } = {};
       if (req.query.taskId) filters.taskId = req.query.taskId as string;
       if (req.query.status) filters.status = req.query.status as TestCaseStatus;
+      if (req.query.module) filters.module = req.query.module as string;
       const tests = listTestCases(qaDir, filters);
       res.json(tests.map((t) => ({ ...t.data, content: t.content })));
     } catch (err: any) {
@@ -25,7 +26,7 @@ export function createTestsRouter(qaDir: string): Router {
 
   router.post('/tests', (req, res) => {
     try {
-      const { title, taskId, steps, expectedResult } = req.body;
+      const { title, taskId, steps, expectedResult, module, path } = req.body;
       if (!title || !taskId) {
         res.status(400).json({ error: 'title and taskId are required' });
         return;
@@ -35,6 +36,8 @@ export function createTestsRouter(qaDir: string): Router {
         taskId: taskId.toUpperCase(),
         steps,
         expectedResult,
+        module,
+        path,
       });
       res.status(201).json({ ...tc.data, content: tc.content });
     } catch (err: any) {
@@ -53,12 +56,14 @@ export function createTestsRouter(qaDir: string): Router {
 
   router.put('/tests/:id', (req, res) => {
     try {
-      const { title, status, actualResult, testedBy, content } = req.body;
+      const { title, status, actualResult, testedBy, module, path, content } = req.body;
       const updated = updateTestCase(qaDir, req.params.id.toUpperCase(), {
         title,
         status,
         actualResult,
         testedBy: testedBy as FeedbackAuthor,
+        module,
+        path,
         content,
       });
       res.json({ ...updated.data, content: updated.content });

@@ -23,7 +23,7 @@ export function createTempQaDir(): string {
     JSON.stringify(config, null, 2) + '\n'
   );
 
-  const projectData: ProjectData = {
+  const projectData: any = {
     name: 'Test Project',
     status: 'active',
     createdAt: new Date().toISOString(),

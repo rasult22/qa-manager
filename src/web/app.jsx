@@ -58,7 +58,7 @@ function Loading() {
   return h('div', { class: 'loading' }, 'Loading');
 }
 
-function Sidebar({ route, projectName }) {
+function Sidebar({ route, projectName, logoUrl }) {
   const links = [
     ['#/', 'Dashboard', icons.dashboard],
     ['#/project', 'Project', icons.project],
@@ -67,8 +67,10 @@ function Sidebar({ route, projectName }) {
   ];
 
   return h('aside', { class: 'sidebar' },
-    h('div', { class: 'sidebar-brand' },
-      h('div', { class: 'logo' }, h('div', { class: 'logo-inner' })),
+    h('a', { class: 'sidebar-brand', href: '#/' },
+      logoUrl
+        ? h('img', { class: 'logo-img', src: logoUrl, alt: projectName || 'Logo' })
+        : h('div', { class: 'logo' }, h('div', { class: 'logo-inner' })),
       h('span', null, projectName || 'QA Manager'),
     ),
     h('nav', null,
@@ -140,7 +142,10 @@ function TestRowWithFeedback({ tc, onUpdate }) {
   return h(Fragment, null,
     h('tr', { key: tc.id },
       h('td', { class: 'id-col' }, h('a', { href: `#/tests/${tc.id}` }, tc.id)),
-      h('td', { class: 'title-col' }, tc.title),
+      h('td', { class: 'title-col' },
+        tc.title,
+        tc.path && h('span', { class: 'path-tag' }, tc.path),
+      ),
       tc.showTask && h('td', { class: 'id-col' }, h('a', { href: `#/tasks/${tc.taskId}` }, tc.taskId)),
       h('td', null, h(Badge, { status: tc.status })),
       h('td', { class: 'feedback-col' },
@@ -281,6 +286,8 @@ function ProjectPage({ onProjectUpdate }) {
   const [project, setProject] = useState(null);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({ name: '', mission: '', description: '', goals: '' });
+  const [logoPreview, setLogoPreview] = useState(null);
+  const [hasLogo, setHasLogo] = useState(false);
 
   const load = useCallback(() => {
     api.get('/project').then((p) => {
@@ -293,6 +300,10 @@ function ProjectPage({ onProjectUpdate }) {
         goals: extractSection(c, 'Goals'),
       });
     });
+    fetch('/api/logo').then((r) => {
+      setHasLogo(r.ok);
+      setLogoPreview(r.ok ? '/api/logo?' + Date.now() : null);
+    }).catch(() => {});
   }, []);
   useEffect(load, []);
 
@@ -306,10 +317,46 @@ function ProjectPage({ onProjectUpdate }) {
     if (onProjectUpdate) onProjectUpdate();
   }
 
+  async function uploadLogo(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const base64 = reader.result.split(',')[1];
+      await api.post('/logo', { data: base64, mimeType: file.type });
+      setLogoPreview('/api/logo?' + Date.now());
+      setHasLogo(true);
+      if (onProjectUpdate) onProjectUpdate();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function removeLogo() {
+    await api.del('/logo');
+    setLogoPreview(null);
+    setHasLogo(false);
+    if (onProjectUpdate) onProjectUpdate();
+  }
+
   if (editing) {
     return h(Fragment, null,
       h('div', { class: 'page-header' }, h('h1', null, 'Edit Project')),
       h('div', { class: 'form-card' },
+        h('div', { class: 'form-group' },
+          h('label', { class: 'form-label' }, 'Logo'),
+          h('div', { class: 'logo-upload' },
+            logoPreview
+              ? h('div', { class: 'logo-upload-preview' },
+                  h('img', { src: logoPreview, alt: 'Logo' }),
+                  h('button', { type: 'button', class: 'btn btn-sm', onClick: removeLogo }, 'Remove'),
+                )
+              : null,
+            h('label', { class: 'btn' },
+              logoPreview ? 'Change logo' : 'Upload logo',
+              h('input', { type: 'file', accept: 'image/*', style: 'display:none', onChange: uploadLogo }),
+            ),
+          ),
+        ),
         h('div', { class: 'form-group' },
           h('label', { class: 'form-label' }, 'Project Name'),
           h('input', { class: 'form-input', type: 'text', value: form.name, onInput: (e) => setForm({ ...form, name: e.target.value }), placeholder: 'My Project' }),
@@ -351,15 +398,19 @@ function ProjectPage({ onProjectUpdate }) {
 function TasksPage() {
   const [tasks, setTasks] = useState([]);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ title: '', description: '', priority: 'medium' });
+  const [moduleFilter, setModuleFilter] = useState('');
+  const [form, setForm] = useState({ title: '', description: '', priority: 'medium', module: '' });
 
   const load = useCallback(() => { api.get('/tasks').then(setTasks); }, []);
   useEffect(load, []);
 
+  const modules = [...new Set(tasks.map(t => t.module).filter(Boolean))].sort();
+  const filtered = moduleFilter ? tasks.filter(t => t.module === moduleFilter) : tasks;
+
   async function create(e) {
     e.preventDefault();
     await api.post('/tasks', form);
-    setForm({ title: '', description: '', priority: 'medium' });
+    setForm({ title: '', description: '', priority: 'medium', module: '' });
     setShowForm(false);
     load();
   }
@@ -367,12 +418,29 @@ function TasksPage() {
   return h(Fragment, null,
     h('div', { class: 'page-header' },
       h('div', null, h('h1', null, 'Tasks')),
-      h('button', { class: showForm ? 'btn' : 'btn btn-primary', onClick: () => setShowForm(!showForm) }, showForm ? 'Cancel' : 'New Task'),
+      h('div', { class: 'page-header-actions' },
+        modules.length > 0 && h('select', {
+          class: 'form-select filter-select',
+          value: moduleFilter,
+          onChange: (e) => setModuleFilter(e.target.value),
+        },
+          h('option', { value: '' }, 'All modules'),
+          modules.map(m => h('option', { value: m, key: m }, m)),
+        ),
+        h('button', { class: showForm ? 'btn' : 'btn btn-primary', onClick: () => setShowForm(!showForm) }, showForm ? 'Cancel' : 'New Task'),
+      ),
     ),
     showForm && h('form', { class: 'form-card', onSubmit: create },
-      h('div', { class: 'form-group' },
-        h('label', { class: 'form-label' }, 'Title'),
-        h('input', { class: 'form-input', type: 'text', required: true, value: form.title, onInput: (e) => setForm({ ...form, title: e.target.value }), placeholder: 'What needs to be done?' }),
+      h('div', { class: 'form-row' },
+        h('div', { class: 'form-group form-group-grow' },
+          h('label', { class: 'form-label' }, 'Title'),
+          h('input', { class: 'form-input', type: 'text', required: true, value: form.title, onInput: (e) => setForm({ ...form, title: e.target.value }), placeholder: 'What needs to be done?' }),
+        ),
+        h('div', { class: 'form-group' },
+          h('label', { class: 'form-label' }, 'Module'),
+          h('input', { class: 'form-input', type: 'text', value: form.module, onInput: (e) => setForm({ ...form, module: e.target.value }), placeholder: 'e.g. CLI, Web UI, API', list: 'modules-list' }),
+          modules.length > 0 && h('datalist', { id: 'modules-list' }, modules.map(m => h('option', { value: m, key: m }))),
+        ),
       ),
       h('div', { class: 'form-group' },
         h('label', { class: 'form-label' }, 'Description'),
@@ -391,18 +459,19 @@ function TasksPage() {
         h('button', { type: 'submit', class: 'btn btn-primary' }, 'Create Task'),
       ),
     ),
-    tasks.length === 0
-      ? h('div', { class: 'empty-state' }, h('p', null, 'No tasks yet.'))
+    filtered.length === 0
+      ? h('div', { class: 'empty-state' }, h('p', null, moduleFilter ? 'No tasks in this module.' : 'No tasks yet.'))
       : h('div', { class: 'table-wrap' },
           h('table', { class: 'data-table' },
             h('thead', null,
-              h('tr', null, h('th', null, 'ID'), h('th', null, 'Title'), h('th', null, 'Status'), h('th', null, 'Priority'), h('th', null, 'Tests')),
+              h('tr', null, h('th', null, 'ID'), h('th', null, 'Title'), h('th', null, 'Module'), h('th', null, 'Status'), h('th', null, 'Priority'), h('th', null, 'Tests')),
             ),
             h('tbody', null,
-              tasks.map(t =>
+              filtered.map(t =>
                 h('tr', { key: t.id, class: 'clickable', onClick: () => navigate(`#/tasks/${t.id}`) },
                   h('td', { class: 'id-col' }, t.id),
                   h('td', { class: 'title-col' }, t.title),
+                  h('td', null, t.module ? h('span', { class: 'module-tag' }, t.module) : h('span', { class: 'fb-empty' }, '\u2014')),
                   h('td', null, h(Badge, { status: t.status })),
                   h('td', null, h(Priority, { level: t.priority })),
                   h('td', { style: 'color: var(--text-tertiary); font-family: var(--font-mono); font-size: 0.8125rem' }, t.testCases ? t.testCases.length : 0),
@@ -420,7 +489,7 @@ function TaskDetail({ id }) {
   const [tests, setTests] = useState([]);
   const [feedback, setFeedback] = useState('');
   const [showTestForm, setShowTestForm] = useState(false);
-  const [testForm, setTestForm] = useState({ title: '', steps: '', expected: '' });
+  const [testForm, setTestForm] = useState({ title: '', steps: '', expected: '', module: '', path: '' });
 
   const load = useCallback(() => {
     api.get(`/tasks/${id}`).then((t) => { setTask(t); setTests(t.testCaseDetails || []); });
@@ -433,8 +502,8 @@ function TaskDetail({ id }) {
   async function addFb(e) { e.preventDefault(); await api.post('/feedback', { target: id, message: feedback, author: 'human' }); setFeedback(''); load(); }
   async function createTest(e) {
     e.preventDefault();
-    await api.post('/tests', { title: testForm.title, taskId: id, steps: testForm.steps, expectedResult: testForm.expected });
-    setTestForm({ title: '', steps: '', expected: '' }); setShowTestForm(false); load();
+    await api.post('/tests', { title: testForm.title, taskId: id, steps: testForm.steps, expectedResult: testForm.expected, module: testForm.module || task.module, path: testForm.path });
+    setTestForm({ title: '', steps: '', expected: '', module: '', path: '' }); setShowTestForm(false); load();
   }
 
   const feedbackEntries = parseFeedback(task.content);
@@ -467,9 +536,15 @@ function TaskDetail({ id }) {
       h('button', { class: showTestForm ? 'btn' : 'btn btn-primary', onClick: () => setShowTestForm(!showTestForm) }, showTestForm ? 'Cancel' : 'Add Test'),
     ),
     showTestForm && h('form', { class: 'form-card', onSubmit: createTest },
-      h('div', { class: 'form-group' },
-        h('label', { class: 'form-label' }, 'Title'),
-        h('input', { class: 'form-input', type: 'text', required: true, value: testForm.title, onInput: (e) => setTestForm({ ...testForm, title: e.target.value }) }),
+      h('div', { class: 'form-row' },
+        h('div', { class: 'form-group form-group-grow' },
+          h('label', { class: 'form-label' }, 'Title'),
+          h('input', { class: 'form-input', type: 'text', required: true, value: testForm.title, onInput: (e) => setTestForm({ ...testForm, title: e.target.value }) }),
+        ),
+        h('div', { class: 'form-group' },
+          h('label', { class: 'form-label' }, 'Path'),
+          h('input', { class: 'form-input', type: 'text', value: testForm.path, onInput: (e) => setTestForm({ ...testForm, path: e.target.value }), placeholder: '/api/tasks, #/project' }),
+        ),
       ),
       h('div', { class: 'form-group' },
         h('label', { class: 'form-label' }, 'Steps'),
@@ -522,20 +597,34 @@ function TaskDetail({ id }) {
 // --- Tests Page ---
 function TestsPage() {
   const [tests, setTests] = useState([]);
+  const [moduleFilter, setModuleFilter] = useState('');
   const load = useCallback(() => { api.get('/tests').then(setTests); }, []);
   useEffect(load, []);
 
+  const modules = [...new Set(tests.map(t => t.module).filter(Boolean))].sort();
+  const filtered = moduleFilter ? tests.filter(t => t.module === moduleFilter) : tests;
+
   return h(Fragment, null,
-    h('div', { class: 'page-header' }, h('h1', null, 'Test Cases')),
-    tests.length === 0
-      ? h('div', { class: 'empty-state' }, h('p', null, 'No test cases yet. Create them from a task page.'))
+    h('div', { class: 'page-header' },
+      h('div', null, h('h1', null, 'Test Cases')),
+      modules.length > 0 && h('select', {
+        class: 'form-select filter-select',
+        value: moduleFilter,
+        onChange: (e) => setModuleFilter(e.target.value),
+      },
+        h('option', { value: '' }, 'All modules'),
+        modules.map(m => h('option', { value: m, key: m }, m)),
+      ),
+    ),
+    filtered.length === 0
+      ? h('div', { class: 'empty-state' }, h('p', null, moduleFilter ? 'No tests in this module.' : 'No test cases yet. Create them from a task page.'))
       : h('div', { class: 'table-wrap' },
           h('table', { class: 'data-table' },
             h('thead', null,
               h('tr', null, h('th', null, 'ID'), h('th', null, 'Title'), h('th', null, 'Task'), h('th', null, 'Status'), h('th', null, 'Feedback'), h('th', null, 'Actions')),
             ),
             h('tbody', null,
-              tests.map(tc => h(TestRowWithFeedback, { key: tc.id, tc: { ...tc, showTask: true }, onUpdate: load })),
+              filtered.map(tc => h(TestRowWithFeedback, { key: tc.id, tc: { ...tc, showTask: true }, onUpdate: load })),
             ),
           ),
         ),
@@ -663,15 +752,25 @@ function simpleMarkdown(t) {
 function App() {
   const route = useRouter();
   const [projectName, setProjectName] = useState('');
+  const [logoUrl, setLogoUrl] = useState(null);
 
-  const loadProjectName = useCallback(() => {
-    api.get('/project').then((p) => setProjectName(p.name || '')).catch(() => {});
+  const loadProjectInfo = useCallback(() => {
+    api.get('/project').then((p) => {
+      const name = p.name || '';
+      setProjectName(name);
+      document.title = name ? `${name} — QA Manager` : 'QA Manager';
+    }).catch(() => {});
+    // Check if logo exists
+    fetch('/api/logo').then((r) => {
+      if (r.ok) setLogoUrl('/api/logo?' + Date.now());
+      else setLogoUrl(null);
+    }).catch(() => setLogoUrl(null));
   }, []);
-  useEffect(loadProjectName, []);
+  useEffect(loadProjectInfo, []);
 
   let page;
   if (route === '#/' || route === '') page = h(Dashboard);
-  else if (route === '#/project') page = h(ProjectPage, { onProjectUpdate: loadProjectName });
+  else if (route === '#/project') page = h(ProjectPage, { onProjectUpdate: loadProjectInfo });
   else if (route === '#/tasks') page = h(TasksPage);
   else if (route.startsWith('#/tasks/')) page = h(TaskDetail, { id: route.replace('#/tasks/', ''), key: route });
   else if (route === '#/tests') page = h(TestsPage);
@@ -679,7 +778,7 @@ function App() {
   else page = h('div', { class: 'empty-state' }, h('p', null, '404 \u2014 Not Found'));
 
   return h('div', { class: 'app-layout' },
-    h(Sidebar, { route, projectName }),
+    h(Sidebar, { route, projectName, logoUrl }),
     h('main', { class: 'main-content' }, page),
   );
 }

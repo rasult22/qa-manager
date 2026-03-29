@@ -12,6 +12,8 @@ import { linkTestCase } from './task.js';
 export interface CreateTestCaseInput {
   title: string;
   taskId: string;
+  module?: string;
+  path?: string;
   steps?: string;
   expectedResult?: string;
 }
@@ -20,6 +22,8 @@ export interface UpdateTestCaseInput {
   title?: string;
   status?: TestCaseStatus;
   testedBy?: FeedbackAuthor;
+  module?: string;
+  path?: string;
   actualResult?: string;
   content?: string;
 }
@@ -31,6 +35,8 @@ export function createTestCase(qaDir: string, input: CreateTestCaseInput): TestC
     id,
     title: input.title,
     taskId: input.taskId,
+    module: input.module || '',
+    path: input.path || '',
     status: 'pending',
     testedAt: null,
     testedBy: null,
@@ -52,7 +58,7 @@ export function getTestCase(qaDir: string, id: string): TestCase {
 
 export function listTestCases(
   qaDir: string,
-  filters?: { taskId?: string; status?: TestCaseStatus }
+  filters?: { taskId?: string; status?: TestCaseStatus; module?: string }
 ): TestCase[] {
   let tests = listEntities<TestCaseData>(getTestCasesDir(qaDir));
   if (filters?.taskId) {
@@ -60,6 +66,9 @@ export function listTestCases(
   }
   if (filters?.status) {
     tests = tests.filter((t) => t.data.status === filters.status);
+  }
+  if (filters?.module) {
+    tests = tests.filter((t) => t.data.module === filters.module);
   }
   return tests;
 }
@@ -78,6 +87,8 @@ export function updateTestCase(
     ...current.data,
     ...(input.title !== undefined && { title: input.title }),
     ...(input.status !== undefined && { status: input.status }),
+    ...(input.module !== undefined && { module: input.module }),
+    ...(input.path !== undefined && { path: input.path }),
     ...(input.testedBy !== undefined && { testedBy: input.testedBy }),
     ...(statusChanged && { testedAt: now }),
     ...(statusChanged && input.testedBy === undefined && { testedBy: 'human' as FeedbackAuthor }),

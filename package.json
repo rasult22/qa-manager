@@ -6,12 +6,22 @@
     "qa-manager": "./bin/qa-manager.js"
   },
   "main": "dist/cli/index.js",
+  "files": [
+    "bin/",
+    "dist/",
+    "src/skill/",
+    "README.md"
+  ],
   "scripts": {
     "build": "node esbuild.config.js",
     "build:watch": "node esbuild.config.js --watch",
     "dev": "tsx src/cli/index.ts",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run build && npm test",
+    "publish:patch": "npm version patch && npm publish",
+    "publish:minor": "npm version minor && npm publish",
+    "publish:major": "npm version major && npm publish"
   },
   "keywords": [
     "qa",

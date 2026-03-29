@@ -78,9 +78,9 @@ describe('listTasks', () => {
     createTask(qaDir, { title: 'B' });
     updateTask(qaDir, 'TASK-001', { status: 'in-progress' });
 
-    expect(listTasks(qaDir, 'todo')).toHaveLength(1);
-    expect(listTasks(qaDir, 'in-progress')).toHaveLength(1);
-    expect(listTasks(qaDir, 'done')).toHaveLength(0);
+    expect(listTasks(qaDir, { status: 'todo' })).toHaveLength(1);
+    expect(listTasks(qaDir, { status: 'in-progress' })).toHaveLength(1);
+    expect(listTasks(qaDir, { status: 'done' })).toHaveLength(0);
   });
 });
 

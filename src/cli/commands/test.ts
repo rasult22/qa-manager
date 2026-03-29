@@ -24,12 +24,14 @@ export function registerTestCommand(program: Command): void {
     .description('List test cases')
     .option('--task <taskId>', 'Filter by task ID')
     .option('-s, --status <status>', 'Filter by status: pending, pass, fail, skip')
+    .option('-m, --module <module>', 'Filter by module')
     .option('-f, --format <format>', 'Output format: json or text')
     .action((opts) => {
       const qaDir = resolveQaDir();
       const tests = listTestCases(qaDir, {
         taskId: opts.task,
         status: opts.status as TestCaseStatus,
+        module: opts.module,
       });
       const format = detectFormat(opts.format);
 
@@ -53,6 +55,8 @@ export function registerTestCommand(program: Command): void {
     .requiredOption('--task <taskId>', 'Parent task ID')
     .option('--steps <steps>', 'Test steps (use \\n for line breaks)')
     .option('--expected <result>', 'Expected result')
+    .option('-m, --module <module>', 'Module name')
+    .option('--path <path>', 'Route, API endpoint, or file path')
     .option('-f, --format <format>', 'Output format: json or text')
     .action((opts) => {
       const qaDir = resolveQaDir();
@@ -62,6 +66,8 @@ export function registerTestCommand(program: Command): void {
         taskId: opts.task.toUpperCase(),
         steps,
         expectedResult: opts.expected,
+        module: opts.module,
+        path: opts.path,
       });
       const format = detectFormat(opts.format);
 
@@ -109,6 +115,8 @@ export function registerTestCommand(program: Command): void {
     .option('-t, --title <title>', 'New title')
     .option('--actual <result>', 'Actual result')
     .option('--tested-by <who>', 'Who tested: human or ai')
+    .option('-m, --module <module>', 'Module name')
+    .option('--path <path>', 'Route, API endpoint, or file path')
     .option('-f, --format <format>', 'Output format: json or text')
     .action((id: string, opts) => {
       const qaDir = resolveQaDir();
@@ -117,6 +125,8 @@ export function registerTestCommand(program: Command): void {
       if (opts.title) updates.title = opts.title;
       if (opts.actual) updates.actualResult = opts.actual;
       if (opts.testedBy) updates.testedBy = opts.testedBy as FeedbackAuthor;
+      if (opts.module !== undefined) updates.module = opts.module;
+      if (opts.path !== undefined) updates.path = opts.path;
 
       const updated = updateTestCase(qaDir, id.toUpperCase(), updates);
       const format = detectFormat(opts.format);
