@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import { resolveQaDir } from '../../core/store.js';
 import { addFeedback, listFeedback } from '../../core/feedback.js';
 import { FeedbackAuthor, TestCaseStatus } from '../../core/types.js';
-import { detectFormat, output, formatSuccess } from '../formatter.js';
+import { detectFormat, output, formatSuccess, wrapAction } from '../formatter.js';
 import chalk from 'chalk';
 
 export function registerFeedbackCommand(program: Command): void {
@@ -16,7 +16,7 @@ export function registerFeedbackCommand(program: Command): void {
     .option('--author <who>', 'Author: human or ai', 'human')
     .option('--status <status>', 'Test result status: pass, fail, skip (for test cases)')
     .option('-f, --format <format>', 'Output format: json or text')
-    .action((opts) => {
+    .action(wrapAction((opts) => {
       const qaDir = resolveQaDir();
       const entry = addFeedback(qaDir, {
         target: opts.target.toUpperCase(),
@@ -35,14 +35,14 @@ export function registerFeedbackCommand(program: Command): void {
           )
         );
       }
-    });
+    }));
 
   feedback
     .command('list')
     .description('List feedback for a task or test case')
     .option('--target <id>', 'Target ID (TASK-001 or TC-001)')
     .option('-f, --format <format>', 'Output format: json or text')
-    .action((opts) => {
+    .action(wrapAction((opts) => {
       if (!opts.target) {
         console.log(chalk.red('Please specify --target'));
         return;
@@ -66,5 +66,5 @@ export function registerFeedbackCommand(program: Command): void {
           console.log();
         });
       }
-    });
+    }));
 }

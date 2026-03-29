@@ -1,3 +1,4 @@
+import fs from 'fs';
 import { TaskData, Task, TaskStatus, TaskPriority } from './types.js';
 import {
   readEntity,
@@ -7,10 +8,12 @@ import {
   getTasksDir,
   getTaskPath,
 } from './store.js';
+import { validateTaskData } from './validate.js';
 
 export interface CreateTaskInput {
   title: string;
   description?: string;
+  acceptanceCriteria?: string;
   priority?: TaskPriority;
   module?: string;
 }
@@ -37,17 +40,20 @@ export function createTask(qaDir: string, input: CreateTaskInput): Task {
     createdAt: now,
     updatedAt: now,
   };
-  const content = `## Description\n${input.description || ''}\n\n## Acceptance Criteria\n\n\n## Feedback`;
+  const content = `## Description\n${input.description || ''}\n\n## Acceptance Criteria\n${input.acceptanceCriteria || ''}\n\n## Feedback`;
   writeEntity(getTaskPath(qaDir, id), data, content);
   return { data, content };
 }
 
 export function getTask(qaDir: string, id: string): Task {
-  return readEntity<TaskData>(getTaskPath(qaDir, id));
+  const entity = readEntity<TaskData>(getTaskPath(qaDir, id));
+  validateTaskData(entity.data as Record<string, any>);
+  return entity;
 }
 
 export function listTasks(qaDir: string, filters?: { status?: TaskStatus; module?: string }): Task[] {
   let tasks = listEntities<TaskData>(getTasksDir(qaDir));
+  tasks.forEach(t => validateTaskData(t.data as Record<string, any>));
   if (filters?.status) {
     tasks = tasks.filter((t) => t.data.status === filters.status);
   }
@@ -74,7 +80,6 @@ export function updateTask(qaDir: string, id: string, input: UpdateTaskInput): T
 }
 
 export function deleteTask(qaDir: string, id: string): void {
-  const fs = require('fs');
   const filePath = getTaskPath(qaDir, id);
   if (fs.existsSync(filePath)) {
     fs.unlinkSync(filePath);

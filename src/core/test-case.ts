@@ -1,4 +1,5 @@
 import { TestCaseData, TestCase, TestCaseStatus, FeedbackAuthor } from './types.js';
+import fs from 'fs';
 import {
   readEntity,
   writeEntity,
@@ -6,8 +7,10 @@ import {
   getNextId,
   getTestCasesDir,
   getTestCasePath,
+  getTaskPath,
 } from './store.js';
 import { linkTestCase } from './task.js';
+import { validateTestCaseData } from './validate.js';
 
 export interface CreateTestCaseInput {
   title: string;
@@ -29,6 +32,10 @@ export interface UpdateTestCaseInput {
 }
 
 export function createTestCase(qaDir: string, input: CreateTestCaseInput): TestCase {
+  const taskPath = getTaskPath(qaDir, input.taskId);
+  if (!fs.existsSync(taskPath)) {
+    throw new Error(`Task not found: ${input.taskId}`);
+  }
   const id = getNextId(qaDir, 'TC');
   const now = new Date().toISOString();
   const data: TestCaseData = {
@@ -53,7 +60,9 @@ export function createTestCase(qaDir: string, input: CreateTestCaseInput): TestC
 }
 
 export function getTestCase(qaDir: string, id: string): TestCase {
-  return readEntity<TestCaseData>(getTestCasePath(qaDir, id));
+  const entity = readEntity<TestCaseData>(getTestCasePath(qaDir, id));
+  validateTestCaseData(entity.data as Record<string, any>);
+  return entity;
 }
 
 export function listTestCases(
@@ -61,6 +70,7 @@ export function listTestCases(
   filters?: { taskId?: string; status?: TestCaseStatus; module?: string }
 ): TestCase[] {
   let tests = listEntities<TestCaseData>(getTestCasesDir(qaDir));
+  tests.forEach(t => validateTestCaseData(t.data as Record<string, any>));
   if (filters?.taskId) {
     tests = tests.filter((t) => t.data.taskId === filters.taskId);
   }
@@ -109,7 +119,6 @@ export function updateTestCase(
 }
 
 export function deleteTestCase(qaDir: string, id: string): void {
-  const fs = require('fs');
   const filePath = getTestCasePath(qaDir, id);
   if (fs.existsSync(filePath)) {
     fs.unlinkSync(filePath);

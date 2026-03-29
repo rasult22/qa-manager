@@ -1,8 +1,11 @@
 import { ProjectData, Project } from './types.js';
 import { readEntity, writeEntity, getProjectPath } from './store.js';
+import { validateProjectData } from './validate.js';
 
 export function getProject(qaDir: string): Project {
-  return readEntity<ProjectData>(getProjectPath(qaDir));
+  const entity = readEntity<ProjectData>(getProjectPath(qaDir));
+  validateProjectData(entity.data as Record<string, any>);
+  return entity;
 }
 
 export function updateProject(

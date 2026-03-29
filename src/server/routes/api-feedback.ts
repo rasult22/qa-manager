@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { addFeedback, listFeedback } from '../../core/feedback.js';
 import { FeedbackAuthor, TestCaseStatus } from '../../core/types.js';
+import { classifyError } from './error-utils.js';
 
 export function createFeedbackRouter(qaDir: string): Router {
   const router = Router();
@@ -20,7 +21,7 @@ export function createFeedbackRouter(qaDir: string): Router {
       });
       res.status(201).json(entry);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      classifyError(err, res);
     }
   });
 
@@ -34,7 +35,7 @@ export function createFeedbackRouter(qaDir: string): Router {
       const entries = listFeedback(qaDir, target.toUpperCase());
       res.json(entries);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      classifyError(err, res);
     }
   });
 

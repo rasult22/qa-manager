@@ -13,6 +13,7 @@ import {
   output,
   formatTestCaseRow,
   formatSuccess,
+  wrapAction,
 } from '../formatter.js';
 import chalk from 'chalk';
 
@@ -26,7 +27,7 @@ export function registerTestCommand(program: Command): void {
     .option('-s, --status <status>', 'Filter by status: pending, pass, fail, skip')
     .option('-m, --module <module>', 'Filter by module')
     .option('-f, --format <format>', 'Output format: json or text')
-    .action((opts) => {
+    .action(wrapAction((opts) => {
       const qaDir = resolveQaDir();
       const tests = listTestCases(qaDir, {
         taskId: opts.task,
@@ -46,7 +47,7 @@ export function registerTestCommand(program: Command): void {
         tests.forEach((t) => console.log(formatTestCaseRow(t.data)));
         console.log();
       }
-    });
+    }));
 
   test
     .command('create')
@@ -58,7 +59,7 @@ export function registerTestCommand(program: Command): void {
     .option('-m, --module <module>', 'Module name')
     .option('--path <path>', 'Route, API endpoint, or file path')
     .option('-f, --format <format>', 'Output format: json or text')
-    .action((opts) => {
+    .action(wrapAction((opts) => {
       const qaDir = resolveQaDir();
       const steps = opts.steps?.replace(/\\n/g, '\n');
       const tc = createTestCase(qaDir, {
@@ -80,14 +81,14 @@ export function registerTestCommand(program: Command): void {
           )
         );
       }
-    });
+    }));
 
   test
     .command('show')
     .description('Show test case details')
     .argument('<id>', 'Test case ID (e.g., TC-001)')
     .option('-f, --format <format>', 'Output format: json or text')
-    .action((id: string, opts) => {
+    .action(wrapAction((id: string, opts) => {
       const qaDir = resolveQaDir();
       const tc = getTestCase(qaDir, id.toUpperCase());
       const format = detectFormat(opts.format);
@@ -105,7 +106,7 @@ export function registerTestCommand(program: Command): void {
         console.log(tc.content);
         console.log();
       }
-    });
+    }));
 
   test
     .command('update')
@@ -118,7 +119,7 @@ export function registerTestCommand(program: Command): void {
     .option('-m, --module <module>', 'Module name')
     .option('--path <path>', 'Route, API endpoint, or file path')
     .option('-f, --format <format>', 'Output format: json or text')
-    .action((id: string, opts) => {
+    .action(wrapAction((id: string, opts) => {
       const qaDir = resolveQaDir();
       const updates: Record<string, any> = {};
       if (opts.status) updates.status = opts.status;
@@ -136,15 +137,15 @@ export function registerTestCommand(program: Command): void {
       } else {
         console.log(formatSuccess(`Updated test case ${chalk.cyan(updated.data.id)}`));
       }
-    });
+    }));
 
   test
     .command('delete')
     .description('Delete a test case')
     .argument('<id>', 'Test case ID (e.g., TC-001)')
-    .action((id: string) => {
+    .action(wrapAction((id: string) => {
       const qaDir = resolveQaDir();
       deleteTestCase(qaDir, id.toUpperCase());
       console.log(formatSuccess(`Deleted test case ${chalk.cyan(id.toUpperCase())}`));
-    });
+    }));
 }

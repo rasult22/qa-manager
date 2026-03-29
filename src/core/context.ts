@@ -1,7 +1,7 @@
 import { getProject } from './project.js';
 import { listTasks } from './task.js';
 import { listTestCases } from './test-case.js';
-import { listFeedback } from './feedback.js';
+import { buildFeedbackMap } from './feedback.js';
 import { TaskData, TestCaseData, FeedbackEntry } from './types.js';
 
 export interface ProjectContext {
@@ -44,6 +44,10 @@ export function getContext(qaDir: string): ProjectContext {
   const tasks = listTasks(qaDir);
   const allTests = listTestCases(qaDir);
 
+  // Build feedback map from already-loaded entities (no extra file reads)
+  const allEntities = [...tasks, ...allTests];
+  const feedbackMap = buildFeedbackMap(allEntities);
+
   // Summary
   const tasksByStatus: Record<string, number> = {};
   tasks.forEach(t => {
@@ -65,24 +69,16 @@ export function getContext(qaDir: string): ProjectContext {
     const taskTests = allTests
       .filter(tc => tc.data.taskId === t.data.id)
       .map(tc => {
-        let lastFb: FeedbackEntry | null = null;
-        try {
-          const fbs = listFeedback(qaDir, tc.data.id);
-          if (fbs.length > 0) lastFb = fbs[fbs.length - 1];
-        } catch {}
+        const fbs = feedbackMap.get(tc.data.id) || [];
         return {
           id: tc.data.id,
           title: tc.data.title,
           status: tc.data.status,
-          lastFeedback: lastFb,
+          lastFeedback: fbs.length > 0 ? fbs[fbs.length - 1] : null,
         };
       });
 
-    let taskLastFb: FeedbackEntry | null = null;
-    try {
-      const fbs = listFeedback(qaDir, t.data.id);
-      if (fbs.length > 0) taskLastFb = fbs[fbs.length - 1];
-    } catch {}
+    const taskFbs = feedbackMap.get(t.data.id) || [];
 
     return {
       id: t.data.id,
@@ -91,9 +87,9 @@ export function getContext(qaDir: string): ProjectContext {
       priority: t.data.priority,
       testCases: taskTests,
       feedbackCount: taskTests.reduce((acc, tc) => {
-        try { return acc + listFeedback(qaDir, tc.id).length; } catch { return acc; }
+        return acc + (feedbackMap.get(tc.id) || []).length;
       }, 0),
-      lastFeedback: taskLastFb,
+      lastFeedback: taskFbs.length > 0 ? taskFbs[taskFbs.length - 1] : null,
     };
   });
 

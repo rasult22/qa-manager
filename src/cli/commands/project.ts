@@ -1,7 +1,7 @@
 import { Command } from 'commander';
 import { resolveQaDir } from '../../core/store.js';
 import { getProject, updateProject } from '../../core/project.js';
-import { detectFormat, output } from '../formatter.js';
+import { detectFormat, output, wrapAction } from '../formatter.js';
 import chalk from 'chalk';
 
 export function registerProjectCommand(program: Command): void {
@@ -11,7 +11,7 @@ export function registerProjectCommand(program: Command): void {
     .command('show')
     .description('Show project information')
     .option('-f, --format <format>', 'Output format: json or text')
-    .action((opts) => {
+    .action(wrapAction((opts) => {
       const qaDir = resolveQaDir();
       const proj = getProject(qaDir);
       const format = detectFormat(opts.format);
@@ -27,7 +27,7 @@ export function registerProjectCommand(program: Command): void {
         console.log(proj.content);
         console.log();
       }
-    });
+    }));
 
   project
     .command('update')
@@ -38,7 +38,7 @@ export function registerProjectCommand(program: Command): void {
     .option('--goals <items>', 'Comma-separated goals')
     .option('--status <status>', 'Project status: active, paused, completed')
     .option('-f, --format <format>', 'Output format: json or text')
-    .action((opts) => {
+    .action(wrapAction((opts) => {
       const qaDir = resolveQaDir();
       const current = getProject(qaDir);
       const format = detectFormat(opts.format);
@@ -64,7 +64,7 @@ export function registerProjectCommand(program: Command): void {
       } else {
         console.log(chalk.green('✓') + ' Project updated.');
       }
-    });
+    }));
 }
 
 function extractSection(content: string, heading: string): string {

@@ -2,9 +2,11 @@ import fs from 'fs';
 import path from 'path';
 import matter from 'gray-matter';
 import { Config } from './types.js';
+import { migrateConfig, needsMigration } from './migrate.js';
 
 const QA_DIR = '.qa-manager';
 const CONFIG_FILE = 'config.json';
+const LOCK_FILE = 'config.lock';
 
 export function resolveQaDir(from?: string): string {
   let dir = from || process.cwd();
@@ -56,7 +58,13 @@ export function listEntities<T>(dirPath: string): { data: T; content: string }[]
 export function readConfig(qaDir: string): Config {
   const configPath = path.join(qaDir, CONFIG_FILE);
   const raw = fs.readFileSync(configPath, 'utf-8');
-  return JSON.parse(raw) as Config;
+  const config = JSON.parse(raw);
+  if (needsMigration(config)) {
+    const migrated = migrateConfig(config);
+    writeConfig(qaDir, migrated);
+    return migrated;
+  }
+  return config as Config;
 }
 
 export function writeConfig(qaDir: string, config: Config): void {
@@ -66,14 +74,49 @@ export function writeConfig(qaDir: string, config: Config): void {
   fs.renameSync(tmpPath, configPath);
 }
 
+function acquireLock(qaDir: string): void {
+  const lockPath = path.join(qaDir, LOCK_FILE);
+  const timeout = 5000;
+  const start = Date.now();
+  while (true) {
+    try {
+      fs.writeFileSync(lockPath, String(process.pid), { flag: 'wx' });
+      return;
+    } catch {
+      if (Date.now() - start > timeout) {
+        // Stale lock — force remove and retry once
+        try { fs.unlinkSync(lockPath); } catch {}
+        try {
+          fs.writeFileSync(lockPath, String(process.pid), { flag: 'wx' });
+          return;
+        } catch {
+          throw new Error('Failed to acquire config lock');
+        }
+      }
+      // Busy-wait briefly
+      const wait = Date.now() + 50;
+      while (Date.now() < wait) {}
+    }
+  }
+}
+
+function releaseLock(qaDir: string): void {
+  try { fs.unlinkSync(path.join(qaDir, LOCK_FILE)); } catch {}
+}
+
 export function getNextId(qaDir: string, prefix: 'TASK' | 'TC'): string {
-  const config = readConfig(qaDir);
-  const key = prefix === 'TASK' ? 'nextTaskId' : 'nextTestCaseId';
-  const num = config[key];
-  config[key] = num + 1;
-  writeConfig(qaDir, config);
-  const padded = String(num).padStart(3, '0');
-  return `${prefix}-${padded}`;
+  acquireLock(qaDir);
+  try {
+    const config = readConfig(qaDir);
+    const key = prefix === 'TASK' ? 'nextTaskId' : 'nextTestCaseId';
+    const num = config[key];
+    config[key] = num + 1;
+    writeConfig(qaDir, config);
+    const padded = String(num).padStart(3, '0');
+    return `${prefix}-${padded}`;
+  } finally {
+    releaseLock(qaDir);
+  }
 }
 
 export function getTasksDir(qaDir: string): string {

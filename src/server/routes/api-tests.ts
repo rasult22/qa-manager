@@ -7,6 +7,7 @@ import {
   deleteTestCase,
 } from '../../core/test-case.js';
 import { TestCaseStatus, FeedbackAuthor } from '../../core/types.js';
+import { classifyError } from './error-utils.js';
 
 export function createTestsRouter(qaDir: string): Router {
   const router = Router();
@@ -18,9 +19,16 @@ export function createTestsRouter(qaDir: string): Router {
       if (req.query.status) filters.status = req.query.status as TestCaseStatus;
       if (req.query.module) filters.module = req.query.module as string;
       const tests = listTestCases(qaDir, filters);
-      res.json(tests.map((t) => ({ ...t.data, content: t.content })));
+      const all = tests.map((t) => ({ ...t.data, content: t.content }));
+
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : undefined;
+      const offset = req.query.offset ? parseInt(req.query.offset as string) : 0;
+      const sliced = limit !== undefined ? all.slice(offset, offset + limit) : all.slice(offset);
+
+      res.setHeader('X-Total-Count', String(all.length));
+      res.json(sliced);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      classifyError(err, res);
     }
   });
 
@@ -41,7 +49,7 @@ export function createTestsRouter(qaDir: string): Router {
       });
       res.status(201).json({ ...tc.data, content: tc.content });
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      classifyError(err, res);
     }
   });
 
@@ -50,7 +58,7 @@ export function createTestsRouter(qaDir: string): Router {
       const tc = getTestCase(qaDir, req.params.id.toUpperCase());
       res.json({ ...tc.data, content: tc.content });
     } catch (err: any) {
-      res.status(404).json({ error: err.message });
+      classifyError(err, res);
     }
   });
 
@@ -68,7 +76,7 @@ export function createTestsRouter(qaDir: string): Router {
       });
       res.json({ ...updated.data, content: updated.content });
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      classifyError(err, res);
     }
   });
 
@@ -77,7 +85,7 @@ export function createTestsRouter(qaDir: string): Router {
       deleteTestCase(qaDir, req.params.id.toUpperCase());
       res.json({ deleted: true, id: req.params.id.toUpperCase() });
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      classifyError(err, res);
     }
   });
 

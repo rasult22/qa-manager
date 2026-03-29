@@ -14,10 +14,37 @@ export function output(data: any, format: OutputFormat): void {
   } else {
     if (typeof data === 'string') {
       console.log(data);
+    } else if (Array.isArray(data)) {
+      if (data.length === 0) {
+        console.log(chalk.dim('\n  No items.\n'));
+      } else {
+        data.forEach((item) => console.log(formatAny(item)));
+      }
     } else {
-      console.log(JSON.stringify(data, null, 2));
+      console.log(formatAny(data));
     }
   }
+}
+
+function formatAny(item: any): string {
+  if (!item || typeof item !== 'object') return String(item);
+  // Task
+  if (item.id && item.priority && item.testCases) {
+    return formatTaskRow(item as TaskData);
+  }
+  // Test case
+  if (item.id && item.taskId) {
+    return formatTestCaseRow(item as TestCaseData);
+  }
+  // Feedback entry
+  if (item.timestamp && item.author && item.message) {
+    const statusTag = item.status ? chalk.yellow(` (${item.status})`) : '';
+    return `  ${chalk.dim(item.timestamp)} ${chalk.bold(item.author)}${statusTag}  ${item.message}`;
+  }
+  // Fallback: key-value pairs
+  return Object.entries(item)
+    .map(([k, v]) => `  ${chalk.dim(k + ':')} ${v}`)
+    .join('\n');
 }
 
 const statusColors: Record<TaskStatus, (s: string) => string> = {
@@ -77,4 +104,22 @@ export function formatSuccess(message: string): string {
 
 export function formatError(message: string): string {
   return chalk.red('✗') + ' ' + message;
+}
+
+export function wrapAction(fn: (...args: any[]) => any): (...args: any[]) => any {
+  return (...args: any[]) => {
+    try {
+      const result = fn(...args);
+      if (result && typeof result.catch === 'function') {
+        return result.catch((err: any) => {
+          console.error(formatError(err.message || String(err)));
+          process.exitCode = 1;
+        });
+      }
+      return result;
+    } catch (err: any) {
+      console.error(formatError(err.message || String(err)));
+      process.exitCode = 1;
+    }
+  };
 }

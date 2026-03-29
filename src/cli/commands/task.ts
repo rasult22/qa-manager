@@ -9,6 +9,7 @@ import {
   formatTaskRow,
   formatSuccess,
   formatTestCaseRow,
+  wrapAction,
 } from '../formatter.js';
 import chalk from 'chalk';
 
@@ -21,7 +22,7 @@ export function registerTaskCommand(program: Command): void {
     .option('-s, --status <status>', 'Filter by status: todo, in-progress, done, blocked')
     .option('-m, --module <module>', 'Filter by module')
     .option('-f, --format <format>', 'Output format: json or text')
-    .action((opts) => {
+    .action(wrapAction((opts) => {
       const qaDir = resolveQaDir();
       const tasks = listTasks(qaDir, { status: opts.status as TaskStatus, module: opts.module });
       const format = detectFormat(opts.format);
@@ -37,7 +38,7 @@ export function registerTaskCommand(program: Command): void {
         tasks.forEach((t) => console.log(formatTaskRow(t.data)));
         console.log();
       }
-    });
+    }));
 
   task
     .command('create')
@@ -47,7 +48,7 @@ export function registerTaskCommand(program: Command): void {
     .option('-p, --priority <priority>', 'Priority: low, medium, high, critical', 'medium')
     .option('-m, --module <module>', 'Module name (e.g. CLI, Web UI, API)')
     .option('-f, --format <format>', 'Output format: json or text')
-    .action((opts) => {
+    .action(wrapAction((opts) => {
       const qaDir = resolveQaDir();
       const task = createTask(qaDir, {
         title: opts.title,
@@ -62,14 +63,14 @@ export function registerTaskCommand(program: Command): void {
       } else {
         console.log(formatSuccess(`Created task ${chalk.cyan(task.data.id)}: ${task.data.title}`));
       }
-    });
+    }));
 
   task
     .command('show')
     .description('Show task details')
     .argument('<id>', 'Task ID (e.g., TASK-001)')
     .option('-f, --format <format>', 'Output format: json or text')
-    .action((id: string, opts) => {
+    .action(wrapAction((id: string, opts) => {
       const qaDir = resolveQaDir();
       const t = getTask(qaDir, id.toUpperCase());
       const format = detectFormat(opts.format);
@@ -98,7 +99,7 @@ export function registerTaskCommand(program: Command): void {
           console.log();
         }
       }
-    });
+    }));
 
   task
     .command('update')
@@ -109,7 +110,7 @@ export function registerTaskCommand(program: Command): void {
     .option('-p, --priority <priority>', 'New priority: low, medium, high, critical')
     .option('-m, --module <module>', 'Module name')
     .option('-f, --format <format>', 'Output format: json or text')
-    .action((id: string, opts) => {
+    .action(wrapAction((id: string, opts) => {
       const qaDir = resolveQaDir();
       const updates: Record<string, any> = {};
       if (opts.title) updates.title = opts.title;
@@ -125,15 +126,15 @@ export function registerTaskCommand(program: Command): void {
       } else {
         console.log(formatSuccess(`Updated task ${chalk.cyan(updated.data.id)}`));
       }
-    });
+    }));
 
   task
     .command('delete')
     .description('Delete a task')
     .argument('<id>', 'Task ID (e.g., TASK-001)')
-    .action((id: string) => {
+    .action(wrapAction((id: string) => {
       const qaDir = resolveQaDir();
       deleteTask(qaDir, id.toUpperCase());
       console.log(formatSuccess(`Deleted task ${chalk.cyan(id.toUpperCase())}`));
-    });
+    }));
 }

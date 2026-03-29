@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { getContext } from '../../core/context.js';
+import { classifyError } from './error-utils.js';
 
 export function createContextRouter(qaDir: string): Router {
   const router = Router();
@@ -9,7 +10,7 @@ export function createContextRouter(qaDir: string): Router {
       const ctx = getContext(qaDir);
       res.json(ctx);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      classifyError(err, res);
     }
   });
 

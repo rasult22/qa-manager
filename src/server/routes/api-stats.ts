@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { listTasks } from '../../core/task.js';
 import { listTestCases } from '../../core/test-case.js';
 import { Stats } from '../../core/types.js';
+import { classifyError } from './error-utils.js';
 
 export function createStatsRouter(qaDir: string): Router {
   const router = Router();
@@ -31,7 +32,7 @@ export function createStatsRouter(qaDir: string): Router {
 
       res.json(stats);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      classifyError(err, res);
     }
   });
 

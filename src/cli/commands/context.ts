@@ -1,7 +1,7 @@
 import { Command } from 'commander';
 import { resolveQaDir } from '../../core/store.js';
 import { getContext } from '../../core/context.js';
-import { detectFormat, output } from '../formatter.js';
+import { detectFormat, output, wrapAction } from '../formatter.js';
 import chalk from 'chalk';
 
 export function registerContextCommand(program: Command): void {
@@ -9,7 +9,7 @@ export function registerContextCommand(program: Command): void {
     .command('context')
     .description('Show full project context (for AI or quick overview)')
     .option('-f, --format <format>', 'Output format: json or text')
-    .action((opts) => {
+    .action(wrapAction((opts) => {
       const qaDir = resolveQaDir();
       const ctx = getContext(qaDir);
       const format = detectFormat(opts.format);
@@ -96,7 +96,7 @@ export function registerContextCommand(program: Command): void {
           console.log();
         }
       }
-    });
+    }));
 }
 
 function truncate(str: string, max: number): string {

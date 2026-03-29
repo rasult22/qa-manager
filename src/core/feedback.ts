@@ -1,6 +1,6 @@
 import fs from 'fs';
 import { FeedbackEntry, FeedbackAuthor, TestCaseStatus } from './types.js';
-import { readEntity, writeEntity, getTaskPath, getTestCasePath } from './store.js';
+import { readEntity, writeEntity, listEntities, getTaskPath, getTestCasePath, getTasksDir, getTestCasesDir } from './store.js';
 
 export interface AddFeedbackInput {
   target: string;
@@ -81,4 +81,53 @@ export function listFeedback(qaDir: string, target: string): FeedbackEntry[] {
   }
 
   return entries;
+}
+
+function parseFeedbackFromContent(content: string): FeedbackEntry[] {
+  const feedbackIdx = content.indexOf('## Feedback');
+  if (feedbackIdx === -1) return [];
+
+  const feedbackSection = content.substring(feedbackIdx + '## Feedback'.length);
+  const entries: FeedbackEntry[] = [];
+
+  const regex = /### \[(.+?)\] (\w+)(?:\s+\((\w+)\))?\n([\s\S]*?)(?=\n### \[|$)/g;
+  let match;
+  while ((match = regex.exec(feedbackSection)) !== null) {
+    entries.push({
+      timestamp: match[1],
+      author: match[2].toLowerCase() as FeedbackAuthor,
+      status: match[3]?.toLowerCase() as TestCaseStatus | undefined,
+      message: match[4].trim(),
+    });
+  }
+
+  return entries;
+}
+
+export function getAllFeedback(qaDir: string): Map<string, FeedbackEntry[]> {
+  const result = new Map<string, FeedbackEntry[]>();
+
+  const tasks = listEntities<{ id: string }>(getTasksDir(qaDir));
+  for (const task of tasks) {
+    const entries = parseFeedbackFromContent(task.content);
+    result.set(task.data.id, entries);
+  }
+
+  const testCases = listEntities<{ id: string }>(getTestCasesDir(qaDir));
+  for (const tc of testCases) {
+    const entries = parseFeedbackFromContent(tc.content);
+    result.set(tc.data.id, entries);
+  }
+
+  return result;
+}
+
+export function buildFeedbackMap(
+  entities: Array<{ data: { id: string }; content: string }>
+): Map<string, FeedbackEntry[]> {
+  const result = new Map<string, FeedbackEntry[]>();
+  for (const entity of entities) {
+    result.set(entity.data.id, parseFeedbackFromContent(entity.content));
+  }
+  return result;
 }
