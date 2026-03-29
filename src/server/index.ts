@@ -5,6 +5,7 @@ import { createTasksRouter } from './routes/api-tasks.js';
 import { createTestsRouter } from './routes/api-tests.js';
 import { createFeedbackRouter } from './routes/api-feedback.js';
 import { createStatsRouter } from './routes/api-stats.js';
+import { createContextRouter } from './routes/api-context.js';
 
 export function createServer(qaDir: string): express.Express {
   const app = express();
@@ -17,6 +18,7 @@ export function createServer(qaDir: string): express.Express {
   app.use('/api', createTestsRouter(qaDir));
   app.use('/api', createFeedbackRouter(qaDir));
   app.use('/api', createStatsRouter(qaDir));
+  app.use('/api', createContextRouter(qaDir));
 
   // Static files — serve from dist/web
   const webDir = path.join(__dirname, '..', 'web');

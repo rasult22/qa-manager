@@ -25,6 +25,7 @@ export function createStatsRouter(qaDir: string): Router {
           pass: tests.filter((t) => t.data.status === 'pass').length,
           fail: tests.filter((t) => t.data.status === 'fail').length,
           skip: tests.filter((t) => t.data.status === 'skip').length,
+          neutral: tests.filter((t) => t.data.status === 'neutral').length,
         },
       };
 

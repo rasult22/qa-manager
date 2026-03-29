@@ -24,6 +24,7 @@ export function createTempQaDir(): string {
   );
 
   const projectData: ProjectData = {
+    name: 'Test Project',
     status: 'active',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),

@@ -111,10 +111,10 @@ describe('updateTask', () => {
     expect(getTask(qaDir, 'TASK-001').content).toContain('New Content');
   });
 
-  it('updates updatedAt timestamp', () => {
+  it('updates updatedAt timestamp', async () => {
     const task = createTask(qaDir, { title: 'Task' });
     const originalUpdated = task.data.updatedAt;
-    // Small delay to ensure different timestamp
+    await new Promise((r) => setTimeout(r, 10));
     const updated = updateTask(qaDir, 'TASK-001', { title: 'Changed' });
     expect(updated.data.updatedAt).not.toBe(originalUpdated);
   });

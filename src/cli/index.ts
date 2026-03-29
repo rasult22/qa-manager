@@ -5,6 +5,7 @@ import { registerProjectCommand } from './commands/project.js';
 import { registerTaskCommand } from './commands/task.js';
 import { registerTestCommand } from './commands/test.js';
 import { registerFeedbackCommand } from './commands/feedback.js';
+import { registerContextCommand } from './commands/context.js';
 
 const program = new Command();
 
@@ -19,5 +20,6 @@ registerProjectCommand(program);
 registerTaskCommand(program);
 registerTestCommand(program);
 registerFeedbackCommand(program);
+registerContextCommand(program);
 
 program.parse(process.argv);

@@ -1,10 +1,11 @@
 export type ProjectStatus = 'active' | 'paused' | 'completed';
 export type TaskStatus = 'todo' | 'in-progress' | 'done' | 'blocked';
 export type TaskPriority = 'low' | 'medium' | 'high' | 'critical';
-export type TestCaseStatus = 'pending' | 'pass' | 'fail' | 'skip';
+export type TestCaseStatus = 'pending' | 'pass' | 'fail' | 'skip' | 'neutral';
 export type FeedbackAuthor = 'human' | 'ai';
 
 export interface ProjectData {
+  name: string;
   status: ProjectStatus;
   createdAt: string;
   updatedAt: string;
@@ -74,5 +75,6 @@ export interface Stats {
     pass: number;
     fail: number;
     skip: number;
+    neutral: number;
   };
 }

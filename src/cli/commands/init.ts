@@ -11,8 +11,10 @@ export function registerInitCommand(program: Command): void {
   program
     .command('init')
     .description('Initialize qa-manager in the current directory')
-    .action(() => {
+    .option('-n, --name <name>', 'Project name')
+    .action((opts) => {
       const qaDir = path.join(process.cwd(), QA_DIR);
+      const projectName = opts.name || path.basename(process.cwd());
 
       if (fs.existsSync(qaDir)) {
         console.log(chalk.yellow('qa-manager is already initialized in this directory.'));
@@ -39,6 +41,7 @@ export function registerInitCommand(program: Command): void {
 
       // Create project.md
       const projectData: ProjectData = {
+        name: projectName,
         status: 'active',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),

@@ -19,8 +19,8 @@ export function registerProjectCommand(program: Command): void {
       if (format === 'json') {
         output({ ...proj.data, content: proj.content }, format);
       } else {
-        console.log(chalk.bold('\n  Project Info\n'));
-        console.log('  Status: ' + chalk.green(proj.data.status));
+        console.log(chalk.bold(`\n  ${proj.data.name || 'Project'}\n`));
+        console.log('  Status:  ' + chalk.green(proj.data.status));
         console.log('  Created: ' + chalk.dim(proj.data.createdAt));
         console.log('  Updated: ' + chalk.dim(proj.data.updatedAt));
         console.log();
@@ -32,6 +32,7 @@ export function registerProjectCommand(program: Command): void {
   project
     .command('update')
     .description('Update project information')
+    .option('--name <name>', 'Project name')
     .option('--mission <text>', 'Project mission')
     .option('--description <text>', 'Project description')
     .option('--goals <items>', 'Comma-separated goals')
@@ -53,6 +54,7 @@ export function registerProjectCommand(program: Command): void {
       }
 
       const updates: Record<string, any> = {};
+      if (opts.name) updates.name = opts.name;
       if (opts.status) updates.status = opts.status;
 
       const updated = updateProject(qaDir, updates, content);
